@@ -83,6 +83,18 @@ aside{border-left:4px solid var(--gold)}aside h2{color:var(--acc);font-family:Ge
 #login form{background:var(--panel);border:3px solid var(--gold);border-radius:18px;padding:26px;width:320px;text-align:center}
 #login h2{margin:0 0 14px;color:var(--acc);font-family:Georgia,serif;text-transform:uppercase}
 #login button{width:100%;margin-top:12px}
+#gio{display:none;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:8px 14px;background:#fbf0cf;border-bottom:2px solid #c9a14a;max-height:112px;overflow:auto;flex:none}
+#gio strong{color:var(--acc);font-family:Georgia,serif}
+#gio button{padding:3px 10px;border-radius:20px;font-size:13px;color:var(--ink)}
+#gio button.soon{background:var(--acc);border-color:var(--acc);color:#fff}
+#gio button.past{opacity:.55}
+.card.gio{box-shadow:0 0 0 3px #e9b646,0 0 14px #c9341a}
+.card .nen{position:absolute;right:4px;top:15px;font-size:13px}
+#stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 14px;background:#fffaf0;border-bottom:1px solid #c9a14a;flex:none}
+#stats div{min-width:92px;text-align:center;padding:3px 12px;border:1px solid #d9bd77;border-radius:10px;background:#fff}
+#stats b{display:block;font:700 22px/1.2 Georgia,serif;color:var(--acc)}
+#stats span{font-size:12px;color:var(--ink)}
+@media(max-width:560px){#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px}#stats div{min-width:0;padding:2px}#stats b{font-size:18px}}
 </style>
 </head>
 <body>
@@ -97,6 +109,8 @@ aside{border-left:4px solid var(--gold)}aside h2{color:var(--acc);font-family:Ge
   <button id="addRoot" class="pri">+ Thêm người</button>
 </header>
 <div id="msg" role="status"></div>
+<div id="stats" aria-label="Thống kê gia phả"></div>
+<div id="gio" aria-label="Ngày giỗ sắp tới"></div>
 <div id="login"><form id="lf"><h2>Gia phả họ Phạm</h2><input id="pw" type="password" placeholder="Mật khẩu dòng họ" aria-label="Mật khẩu" autocomplete="current-password" required><div class="err" id="lerr"></div><button class="pri">Mở cây gia phả</button></form></div>
 <main>
   <div id="view">
@@ -151,6 +165,102 @@ function drawBadges(){
     return '<div class="badge" style="top:'+y+'px;--c:'+t[1]+';--bgc:'+t[2]+';transform:scale('+k+')">'+art(b.g)+'<b>Đời '+b.g+'</b><small>'+t[0]+'</small></div>'}).join('');
 }
 
+/* ---------- ngày giỗ (âm lịch Việt Nam, thuật toán Hồ Ngọc Đức, múi giờ +7) ---------- */
+var AL = (function(){
+  var TZ = 7, PI = Math.PI, INT = Math.floor;
+  function jdFromDate(dd, mm, yy){
+    var a = INT((14 - mm) / 12), y = yy + 4800 - a, m = mm + 12 * a - 3;
+    var jd = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - INT(y / 100) + INT(y / 400) - 32045;
+    if (jd < 2299161) jd = dd + INT((153 * m + 2) / 5) + 365 * y + INT(y / 4) - 32083;
+    return jd;
+  }
+  function jdToDate(jd){
+    var a, b, c;
+    if (jd > 2299160){ a = jd + 32044; b = INT((4 * a + 3) / 146097); c = a - INT(b * 146097 / 4); }
+    else { b = 0; c = jd + 32082; }
+    var d = INT((4 * c + 3) / 1461), e = c - INT(1461 * d / 4), m = INT((5 * e + 2) / 153);
+    return [e - INT((153 * m + 2) / 5) + 1, m + 3 - 12 * INT(m / 10), b * 100 + d - 4800 + INT(m / 10)];
+  }
+  function newMoon(k){
+    var T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = PI / 180;
+    var jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+    jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+    var M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+    var Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+    var F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+    var C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+    C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+    C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
+    C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
+    C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
+    C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+    C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+    var dt = T < -11 ? 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3
+                     : -0.000278 + 0.000265 * T + 0.000262 * T2;
+    return jd1 + C1 - dt;
+  }
+  function sunLongitude(jdn){
+    var T = (jdn - 2451545.0) / 36525, T2 = T * T, dr = PI / 180;
+    var M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    var L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+    var DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+    DL += (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+    var L = (L0 + DL) * dr;
+    return L - PI * 2 * INT(L / (PI * 2));
+  }
+  function sunLong(dayNumber){ return INT(sunLongitude(dayNumber - 0.5 - TZ / 24) / PI * 6); }
+  function newMoonDay(k){ return INT(newMoon(k) + 0.5 + TZ / 24); }
+  function lunarMonth11(yy){
+    var off = jdFromDate(31, 12, yy) - 2415021, k = INT(off / 29.530588853), nm = newMoonDay(k);
+    if (sunLong(nm) >= 9) nm = newMoonDay(k - 1);
+    return nm;
+  }
+  function leapMonthOffset(a11){
+    var k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5), last, i = 1, arc = sunLong(newMoonDay(k + i));
+    do { last = arc; i++; arc = sunLong(newMoonDay(k + i)); } while (arc !== last && i < 14);
+    return i - 1;
+  }
+  /* Ngày JD (dương) của ngày âm d/m năm âm y (tháng thường, không nhuận).
+     Tháng thiếu (29 ngày) mà ngày là 30 -> lấy ngày cuối tháng (29). */
+  function lunarToJd(d, m, y){
+    var a11, b11;
+    if (m < 11){ a11 = lunarMonth11(y - 1); b11 = lunarMonth11(y); }
+    else { a11 = lunarMonth11(y); b11 = lunarMonth11(y + 1); }
+    var off = m - 11; if (off < 0) off += 12;
+    if (b11 - a11 > 365 && off >= leapMonthOffset(a11)) off += 1;
+    var k = INT(0.5 + (a11 - 2415021.076998695) / 29.530588853);
+    var start = newMoonDay(k + off), len = newMoonDay(k + off + 1) - start;
+    return start + Math.min(d, len) - 1;
+  }
+  return { jdFromDate: jdFromDate, jdToDate: jdToDate, lunarToJd: lunarToJd };
+})();
+
+
+const pad=n=>String(n).padStart(2,'0');
+function lunarDay(s){const m=/^(\d{1,2})\/(\d{1,2})(\/\d{4})?$/.exec(s||'');if(!m)return null;const d=+m[1],mo=+m[2];return d>=1&&d<=30&&mo>=1&&mo<=12?{d,m:mo}:null}
+function lunarNow(){
+  const n=new Date(),today=AL.jdFromDate(n.getDate(),n.getMonth()+1,n.getFullYear());
+  let best=null;
+  for(let y=n.getFullYear()-1;y<=n.getFullYear();y++)for(let m=1;m<=12;m++){const j=AL.lunarToJd(1,m,y);if(j<=today&&(!best||j>best.start))best={start:j,m,y}}
+  return{...best,today,day:today-best.start+1};
+}
+function nextGio(g,now){
+  for(let y=now.y;y<=now.y+1;y++){const j=AL.lunarToJd(g.d,g.m,y);if(j>=now.today){const s=AL.jdToDate(j);return{left:j-now.today,solar:pad(s[0])+'/'+pad(s[1])+'/'+s[2]}}}
+  return null;
+}
+const leftText=n=>n===0?'HÔM NAY':'còn '+n+' ngày';
+function drawGio(){
+  const box=$('gio'),now=lunarNow();
+  const list=all().map(p=>{const g=lunarDay(p.death);return g&&{p,g,next:nextGio(g,now)}}).filter(x=>x&&x.next).sort((a,b)=>a.next.left-b.next.left);
+  if(!list.length){box.style.display='none';return}
+  const month=list.filter(x=>x.g.m===now.m).sort((a,b)=>a.g.d-b.g.d);
+  const item=(x,past)=>'<button data-go="'+esc(x.p.id)+'" class="'+(past?'past':x.next.left<=7?'soon':'')+'"><b>'+esc(x.p.name)+'</b> '+pad(x.g.d)+'/'+pad(x.g.m)+' ÂL'+(past?' · đã qua':' · dương '+x.next.solar.slice(0,5)+' · '+leftText(x.next.left))+'</button>';
+  const coming=list.filter(x=>x.g.m!==now.m).filter((x,i,a)=>x.next.left===a[0].next.left);
+  box.style.display='flex';
+  box.innerHTML='<strong>🕯 Giỗ tháng '+now.m+' âm lịch</strong>'+(month.length?month.map(x=>item(x,x.g.d<now.day)).join(''):'<span>Không có</span>')+
+    (!month.some(x=>x.g.d>=now.day)&&coming.length?'<strong>Ngày giỗ sắp tới</strong>'+coming.map(x=>item(x)).join(''):'');
+}
+
 /* ---------- bố cục cây ---------- */
 const W=112,H=92,GX=14,ROW=110,GEN=270;
 function measure(p,depth,seen){
@@ -193,9 +303,10 @@ function drawTree(){
   for(let i=0;i<gens;i++){const g=out.min+i,top=i*GEN+10;bandList.push({g,top});
     h+=`<div class="band" style="top:${top}px;width:${mw+8000}px;height:${GEN}px;background:${theme(g)[2]}">${art(g,'style="left:4110px"')}${art(g,`style="left:${4000+mw}px"`)}</div>`}
   h+=`<svg width="${mw}" height="${mh}" style="position:absolute;left:0;top:0;overflow:visible"><path d="${out.lines.join('')}" fill="none" stroke="var(--edge)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  out.cards.forEach(p=>{const q=pos[p.id],nm=p.name||'?';
-    const sub=isDead(p)?(p.death?'Giỗ/mất '+p.death:'Mất: chưa rõ ngày'):(p.birth||'?');
-    h+=`<button class="card ${p.spouseOf?'inlaw':''} ${isDead(p)?'dead':''} ${p.id===sel?'sel':''}" data-id="${esc(p.id)}" style="--c:${theme(genOf(p))[1]};left:${q.x}px;top:${q.y}px"><i></i><div class="av">${esc(nm.trim().split(/\s+/).pop()[0]?.toUpperCase()||'?')}</div><span class="sx ${p.gender==='F'?'nu':''}">${p.gender==='F'?'−':'+'}</span><b>${esc(nm)}</b><small>${esc(sub)}</small></button>`});
+  const month=lunarNow().m;
+  out.cards.forEach(p=>{const q=pos[p.id],nm=p.name||'?',hasGio=lunarDay(p.death)?.m===month;
+    const sub=isDead(p)?(p.death?'Giỗ '+p.death:'Mất: chưa rõ ngày'):(p.birth||'?');
+    h+=`<button class="card ${p.spouseOf?'inlaw':''} ${isDead(p)?'dead':''} ${p.id===sel?'sel':''} ${hasGio?'gio':''}" data-id="${esc(p.id)}" style="--c:${theme(genOf(p))[1]};left:${q.x}px;top:${q.y}px"><i></i>${hasGio?'<span class="nen">🕯</span>':''}<div class="av">${esc(nm.trim().split(/\s+/).pop()[0]?.toUpperCase()||'?')}</div><span class="sx ${p.gender==='F'?'nu':''}">${p.gender==='F'?'−':'+'}</span><b>${esc(nm)}</b><small>${esc(sub)}</small></button>`});
   out.togs.forEach(t=>h+=`<button class="tog" data-tog="${esc(t.id)}" aria-label="Thu gọn hoặc mở nhánh" style="left:${t.x}px;top:${t.y}px">${closed.has(t.id)?'▼':'▲'}</button>`);
   world.innerHTML=h;world.dataset.w=mw;world.dataset.h=mh;
 }
@@ -225,7 +336,7 @@ function drawSide(){
   s.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><h2>${esc(p.name)}</h2><button data-act="close" aria-label="Đóng">×</button></div>
   <div class="acts"><button data-act="edit">✎ Sửa</button>${p.spouseOf?'':'<button data-act="child">+ Thêm con</button>'}${p.spouseOf?'':`<button data-act="spouse">+ Thêm ${p.gender==='F'?'chồng':'vợ'}</button>`}<button class="dan" data-act="del">Xoá</button></div><div id="confirm"></div>
   <h3>Thông tin cá nhân</h3>
-  ${row('Đời','Đời thứ '+genOf(p))}${row('Giới tính',p.gender==='F'?'Nữ':'Nam')}${row('Ngày sinh',esc(p.birth)||'—')}${row('Ngày mất',esc(p.death)||(p.deceased?'Chưa rõ':'—'))}${row('Tình trạng',(isDead(p)?'Đã mất':'Còn sống')+(age!=null?` · ${age} tuổi`:''))}
+  ${row('Đời','Đời thứ '+genOf(p))}${row('Giới tính',p.gender==='F'?'Nữ':'Nam')}${row('Ngày sinh',esc(p.birth)||'—')}${row('Ngày giỗ (âm lịch)',esc(p.death)||(p.deceased?'Chưa rõ':'—'))}${(()=>{const g=lunarDay(p.death),n=g&&nextGio(g,lunarNow());return n?row('Giỗ sắp tới',n.solar+' · '+leftText(n.left)):''})()}${row('Tình trạng',(isDead(p)?'Đã mất':'Còn sống')+(age!=null?` · ${age} tuổi`:''))}
   <h3>Liên hệ</h3>
   ${row('Điện thoại',p.phone?`<a href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>`:'—')}${row('Địa chỉ',esc(p.address)||'—')}
   <h3>Quan hệ gia đình</h3>
@@ -245,7 +356,7 @@ function openForm(mode,base){
   ${f('fn','Họ tên *',p.name,'required maxlength="80"')}
   <label for="fg">Giới tính</label><select id="fg"><option value="M">Nam</option><option value="F">Nữ</option></select>
   ${f('fb','Ngày sinh (vd: 05/09/1993 hoặc 1993)',p.birth,'maxlength="20"')}
-  ${f('fd','Ngày mất (ngày giỗ: 02/04)',p.death,'maxlength="20"')}
+  ${f('fd','Ngày mất / giỗ âm lịch (vd: 02/04)',p.death,'maxlength="20"')}
   <label><input type="checkbox" id="fx" style="width:auto" ${p.deceased?'checked':''}> Đã mất (chưa rõ ngày)</label>
   ${f('fa','Địa chỉ',p.address,'maxlength="200"')}
   ${f('fp','Điện thoại',p.phone,'type="tel" maxlength="30"')}
@@ -294,8 +405,15 @@ function askDelete(){
   $('confirm').innerHTML=`<div class="err">Xoá hẳn “${esc(p.name)}”? <button data-act="delyes" class="dan">Xoá</button> <button data-act="delno">Huỷ</button></div>`;
 }
 
+function drawStats(){
+  const a=all(),inlaw=a.filter(p=>p.spouseOf).length,dead=a.filter(p=>isDead(p)).length;
+  $('stats').style.display=a.length?'':'none';
+  $('stats').innerHTML=[[a.length,'Thành viên'],[new Set(a.map(p=>genOf(p))).size,'Đời'],[a.length-inlaw,'Con ruột'],[inlaw,'Dâu / rể'],[a.length-dead,'Còn sống'],[dead,'Đã mất']]
+    .map(([n,l])=>'<div><b>'+n+'</b><span>'+l+'</span></div>').join('');
+}
 function render(){
-  drawTree();apply();if(listMode)drawList();drawSide();
+  drawStats();
+  drawGio();drawTree();apply();if(listMode)drawList();drawSide();
   $('count').textContent=loaded?all().length+' người':'Đang tải…';
 }
 function select(id,go){sel=id;editing=null;render();if(go&&!listMode)center(id)}
@@ -311,6 +429,7 @@ $('side').onclick=async e=>{
   if(a==='delyes'&&await write(p.id,null)){sel=null;render()}
   if(a==='center'){if(listMode)$('mode').click();center(sel)}
 };
+$('gio').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;if(listMode)$('mode').click();let p=people[people[b.dataset.go].spouseOf]||people[b.dataset.go];while(people[p.parentId]){p=people[p.parentId];closed.delete(p.id)}select(b.dataset.go,true)};
 $('list').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)select(r.dataset.id)};
 $('list').onkeydown=e=>{if(e.key==='Enter')$('list').onclick(e)};
 $('addRoot').onclick=()=>openForm('root');
